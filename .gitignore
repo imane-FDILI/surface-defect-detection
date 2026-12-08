@@ -1,0 +1,19 @@
+# Environnement Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Dataset et modèles (trop lourds pour GitHub)
+data/
+dataset/
+*.zip
+*.h5
+*.pkl
+*.pth
+
+# Divers
+.env
+.DS_Store
+.vscode/
