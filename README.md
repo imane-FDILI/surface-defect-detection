@@ -1,7 +1,6 @@
 
 # Détection de défauts sur surface industrielle
 
-Projet du module Traitement d'images et Vision (M3510).
 
 Objectif : identifier des rayures et d'autres défauts sur des images de surfaces d'acier, à partir d'une analyse de texture.
 
