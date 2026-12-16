@@ -85,8 +85,8 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, label, p, div {
 .dot {{ width: 7px; height: 7px; border-radius: 50%; background: {VERT}; box-shadow: 0 0 0 3px {VERT}22; }}
 
 /* --- En-tête de page --- */
-.page-title {{ font-size: 28px !important; font-weight: 600 !important; letter-spacing: -.025em; color: {TEXTE}; margin: 8px 0 0 0 !important; padding: 0 !important; line-height: 1.25 !important; }}
-.page-sub {{ color: {MUET}; font-size: 14px; margin: 6px 0 22px 0; max-width: 760px; line-height: 1.55; }}
+.page-title {{ font-size: 28px !important; font-weight: 600 !important; letter-spacing: -.025em; color: {TEXTE}; margin: 8px 0 0 0 !important; padding: 0 !important; line-height: 1.25 !important; text-align: center; }}
+.page-sub {{ color: {MUET}; font-size: 14px; margin: 6px auto 22px auto !important; max-width: 760px; line-height: 1.55; text-align: center; display: block; }}
 
 /* --- Cartes de statistiques --- */
 .stats {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 26px; }}
@@ -239,7 +239,7 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-onglet_inspection, onglet_perf, onglet_methode = st.tabs(["Inspection", "Performances", "Méthode"])
+onglet_inspection, onglet_perf = st.tabs(["Inspection", "Performances"])
 
 # =====================================================================
 # Inspection
@@ -371,45 +371,5 @@ with onglet_perf:
                             "supervisé apprend à partir des images annotées et sépare mieux les défauts que les k-moyennes, "
                             "qui regroupent les images sans annotation.</div>", unsafe_allow_html=True)
 
-    if os.path.exists("results/pipeline.png"):
-        with st.expander("Figure du rapport : pipeline appliqué à chaque classe"):
-            st.image("results/pipeline.png", width="stretch")
+    
 
-# =====================================================================
-# Méthode
-# =====================================================================
-with onglet_methode:
-    m1, m2 = st.columns(2, gap="medium")
-    with m1:
-        with st.container(key="card_m1", height="stretch"):
-            titre_carte("1. Localisation", "Traitement d'image classique.")
-            st.markdown("""
-| Étape | Méthode |
-|---|---|
-| Prétraitement | Niveaux de gris, 200×200, lissage gaussien |
-| Contours | Gradient Sobel, Prewitt ou Roberts, puis seuil |
-| Nettoyage | Morphologie : fermeture puis ouverture |
-| Segmentation | Seuillage automatique d'Otsu |
-""")
-    with m2:
-        with st.container(key="card_m2", height="stretch"):
-            titre_carte("2. Identification", "Analyse de texture et apprentissage supervisé.")
-            st.markdown("""
-| Étape | Méthode |
-|---|---|
-| Texture globale | GLCM, 5 descripteurs d'Haralick |
-| Texture locale | LBP uniforme, 8 voisins, 10 valeurs |
-| Normalisation | StandardScaler |
-| Classification | SVM à noyau gaussien (RBF) |
-""")
-
-    with st.container(key="card_classes"):
-        titre_carte("Classes du dataset NEU-DET", "300 images par classe, 200×200 pixels, niveaux de gris.")
-        cols = st.columns(3, gap="medium")
-        for i, c in enumerate(classes):
-            fichiers = sorted(glob.glob(os.path.join(DOSSIER_TEST, c, "*.jpg")))
-            with cols[i % 3]:
-                st.markdown(f'<div class="legend" style="margin-top:14px"><span class="sw" style="background:{coul(c)}"></span>{fr(c)}</div>'
-                            f'<div class="c-sub">{desc_defaut(c)}</div>', unsafe_allow_html=True)
-                if fichiers:
-                    st.image([cv2.imread(f, cv2.IMREAD_GRAYSCALE) for f in fichiers[:3]], width=108)
