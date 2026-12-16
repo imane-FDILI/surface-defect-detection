@@ -6,4 +6,4 @@ scipy
 matplotlib
 joblib
 pandas
-streamlit
+streamlit>=1.50

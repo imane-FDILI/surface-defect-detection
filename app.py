@@ -5,7 +5,6 @@ Lancer depuis la racine du projet :  streamlit run app.py
 """
 import glob
 import os
-
 import altair as alt
 import cv2
 import joblib
@@ -329,10 +328,10 @@ with onglet_inspection:
                 col.markdown(f'<div class="step"><div class="i">{i:02d}</div><div class="t">{nom}</div>'
                              f'<div class="d">{detail}</div></div>', unsafe_allow_html=True)
 
-        with st.expander("Comparaison des filtres Prewitt, Sobel et Roberts"):
-            cols = st.columns(len(FILTRES))
-            for col, nom in zip(cols, FILTRES):
-                col.image(vers_affichage(contours_binaires(lis, nom, seuil)), caption=nom, width="stretch")
+        #with st.expander("Comparaison des filtres Prewitt, Sobel et Roberts"):
+           # cols = st.columns(len(FILTRES))
+          #  for col, nom in zip(cols, FILTRES):
+           #     col.image(vers_affichage(contours_binaires(lis, nom, seuil)), caption=nom, width="stretch")
 
 # =====================================================================
 # Performances
