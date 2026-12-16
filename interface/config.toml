@@ -1,0 +1,18 @@
+[theme]
+base = "dark"
+primaryColor = "#F59E0B"
+backgroundColor = "#09090B"
+secondaryBackgroundColor = "#18181B"
+textColor = "#FAFAFA"
+borderColor = "#27272A"
+baseRadius = "8px"
+font = "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+
+[client]
+toolbarMode = "viewer"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

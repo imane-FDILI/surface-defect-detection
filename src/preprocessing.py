@@ -2,17 +2,25 @@
 import glob, os
 import cv2
 
-CLASSES = ["scratches", "inclusion", "patches"]  # à adapter selon tes dossiers dans data/
+# Les 6 classes du dataset NEU-DET (scratches en premier = classe "défaut" de référence)
+CLASSES = ["scratches", "inclusion", "patches", "crazing", "pitted_surface", "rolled-in_scale"]
+
+DOSSIER_TRAIN = "NEU-DET/train/images"
+DOSSIER_TEST = "NEU-DET/validation/images"
 
 
-def charger_dataset(dossier="data", classes=CLASSES, n_par_classe=60):
-    """Retourne (images, labels, noms). Chaque classe = un sous-dossier de data/."""
+def charger_dataset(dossier=DOSSIER_TRAIN, classes=CLASSES, n_par_classe=None):
+    """Retourne (images, labels, noms). Chaque classe = un sous-dossier de `dossier`.
+    n_par_classe=None -> toutes les images de chaque classe."""
     images, labels = [], []
     for k, c in enumerate(classes):
         fichiers = []
         for ext in ("bmp", "jpg", "jpeg", "png"):
             fichiers += glob.glob(os.path.join(dossier, c, f"*.{ext}"))
-        for f in sorted(fichiers)[:n_par_classe]:
+        fichiers = sorted(fichiers)
+        if n_par_classe is not None:
+            fichiers = fichiers[:n_par_classe]
+        for f in fichiers:
             img = cv2.imread(f, cv2.IMREAD_GRAYSCALE)  # niveaux de gris
             if img is not None:
                 images.append(cv2.resize(img, (200, 200)))
