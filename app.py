@@ -130,12 +130,6 @@ details summary p {{ font-size: 14px; font-weight: 500; }}
 .tagok {{ color: {VERT}; background: {VERT}14; border: 1px solid {VERT}40; }}
 .tagko {{ color: {ROUGE}; background: {ROUGE}14; border: 1px solid {ROUGE}40; }}
 
-.rank {{ display: grid; grid-template-columns: 140px 1fr 44px; align-items: center; gap: 10px; margin: 7px 0; font-size: 13px; }}
-.rank .n {{ color: {TEXTE}; }}
-.rank .track {{ height: 6px; background: #1F1F23; border-radius: 99px; overflow: hidden; }}
-.rank .fill {{ height: 100%; border-radius: 99px; }}
-.rank .p {{ color: {MUET}; font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; }}
-
 /* --- Tableau des descripteurs --- */
 .kv {{ display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid {BORD}; border-radius: 10px; overflow: hidden; margin: 8px 0 14px 0; }}
 .kv .cell {{ padding: 12px 14px; border-right: 1px solid {BORD}; }}
@@ -282,33 +276,18 @@ with onglet_inspection:
             desc = descripteurs_texture(img).reshape(1, -1)
             classe_pred = classes[int(modele.predict(desc)[0])]
 
-            d1, d2 = st.columns([1, 1.15], gap="medium")
-            with d1:
-                with st.container(key="card_diag", height="stretch"):
-                    if vraie_classe is None:
-                        tag = ""
-                    elif vraie_classe == classe_pred:
-                        tag = '<span class="tagok">Conforme à l\'annotation</span>'
-                    else:
-                        tag = f'<span class="tagko">Annotation : {fr(vraie_classe)}</span>'
-                    st.markdown(f"""
-                    <div class="diag-l">Défaut identifié</div>
-                    <div class="diag-n" style="color:{TEXTE}"><span class="sw" style="background:{coul(classe_pred)}"></span>{fr(classe_pred)}</div>
-                    <div class="diag-d">{desc_defaut(classe_pred)}</div>
-                    {tag}""", unsafe_allow_html=True)
-
-            with d2:
-                with st.container(key="card_scores", height="stretch"):
-                    titre_carte("Scores par classe", "Score de décision du SVM, normalisé.")
-                    s = modele.decision_function(desc)[0]
-                    s = (s - s.min()) / (s.max() - s.min() + 1e-9)
-                    lignes = ""
-                    for i in np.argsort(-s):
-                        c = classes[i]
-                        lignes += (f'<div class="rank"><span class="n">{fr(c)}</span>'
-                                   f'<div class="track"><div class="fill" style="width:{s[i]*100:.0f}%;background:{coul(c)}"></div></div>'
-                                   f'<span class="p">{s[i]:.2f}</span></div>')
-                    st.markdown(lignes, unsafe_allow_html=True)
+            with st.container(key="card_diag"):
+                if vraie_classe is None:
+                    tag = ""
+                elif vraie_classe == classe_pred:
+                    tag = '<span class="tagok">Conforme à l\'annotation</span>'
+                else:
+                    tag = f'<span class="tagko">Annotation : {fr(vraie_classe)}</span>'
+                st.markdown(f"""
+                <div class="diag-l">Défaut identifié</div>
+                <div class="diag-n" style="color:{TEXTE}"><span class="sw" style="background:{coul(classe_pred)}"></span>{fr(classe_pred)}</div>
+                <div class="diag-d">{desc_defaut(classe_pred)}</div>
+                {tag}""", unsafe_allow_html=True)
 
             with st.container(key="card_texture"):
                 titre_carte("Signature de texture", "Descripteurs d'Haralick (GLCM) et histogramme des motifs binaires locaux (LBP).")
@@ -359,28 +338,12 @@ with onglet_inspection:
 # Performances
 # =====================================================================
 with onglet_perf:
-    if "comparaison" not in M:
+    if "confusion" not in M:
         with st.container(key="card_perf_vide"):
-            titre_carte("Résultats indisponibles", "Lance python main.py pour calculer la comparaison des méthodes.")
+            titre_carte("Résultats indisponibles", "Lance python main.py pour calculer les performances.")
     else:
         p1, p2 = st.columns([1.2, 1], gap="medium")
         with p1:
-            with st.container(key="card_comparaison"):
-                titre_carte("Comparaison des méthodes", "Précision sur le jeu de test selon le modèle et les descripteurs.")
-                df = pd.DataFrame([{"Modèle": m.split(" (")[0], "Descripteurs": j, "Précision": a * 100}
-                                   for key, a in M["comparaison"].items() for m, j in [key.split("|")]])
-                base = alt.Chart(df).encode(
-                    x=alt.X("Modèle:N", sort=None, title=None, axis=alt.Axis(labelAngle=0, labelFontSize=12, labelColor=TEXTE)),
-                    xOffset="Descripteurs:N",
-                    y=alt.Y("Précision:Q", scale=alt.Scale(domain=[0, 100]), title="Précision (%)"),
-                    color=alt.Color("Descripteurs:N", scale=alt.Scale(range=["#3F3F46", ACCENT]),
-                                    legend=alt.Legend(orient="top", title=None)))
-                barres = base.mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=34)
-                textes = base.mark_text(dy=-8, color=TEXTE, fontSize=11, font="Inter").encode(
-                    text=alt.Text("Précision:Q", format=".1f"))
-                st.altair_chart(graphe_sobre(barres + textes, 340), width="stretch")
-
-        with p2:
             with st.container(key="card_confusion"):
                 titre_carte("Matrice de confusion", "Modèle retenu : SVM, descripteurs GLCM + LBP.")
                 conf = M["confusion"]
@@ -397,15 +360,17 @@ with onglet_perf:
                     text="n:Q", color=alt.condition(alt.datum.n > 30, alt.value("#111"), alt.value(MUET)))
                 st.altair_chart(graphe_sobre(cases + nombres, 340), width="stretch")
 
-        with st.container(key="card_tableau"):
-            titre_carte("Synthèse", "Précision sur des images jamais vues pendant l'entraînement.")
-            lignes = {}
-            for key, a in M["comparaison"].items():
-                m, j = key.split("|")
-                lignes.setdefault(m, {})[j] = f"{a:.1%}"
-            st.markdown("| Modèle | Type | GLCM | GLCM + LBP |\n|---|---|---|---|\n" + "\n".join(
-                f"| {m.split(' (')[0]} | {'Non supervisé' if 'K-moy' in m else 'Supervisé'} | {v.get('GLCM', '')} | {v.get('GLCM + LBP', '')} |"
-                for m, v in lignes.items()))
+        with p2:
+            with st.container(key="card_choix"):
+                titre_carte("Choix du classifieur", "Précision sur des images jamais vues pendant l'entraînement.")
+                km_txt = f"{M['precision_kmeans']:.1%}" if "precision_kmeans" in M else "n/d"
+                st.markdown(
+                    "| Classifieur | Apprentissage | Précision |\n|---|---|---|\n"
+                    f"| K-moyennes (cours, ch. 6) | Non supervisé | {km_txt} |\n"
+                    f"| SVM (retenu) | Supervisé | {M['precision']:.1%} |")
+                st.markdown('<div class="c-sub" style="margin-top:14px">Les classes du dataset sont connues : un classifieur '
+                            "supervisé apprend à partir des images annotées et sépare mieux les défauts que les k-moyennes, "
+                            "qui regroupent les images sans annotation.</div>", unsafe_allow_html=True)
 
     if os.path.exists("results/pipeline.png"):
         with st.expander("Figure du rapport : pipeline appliqué à chaque classe"):

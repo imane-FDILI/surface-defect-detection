@@ -2,9 +2,10 @@
 
 1. Pipeline de traitement d'image (lissage, gradient, morphologie, Otsu) -> results/pipeline.png
 2. Comparaison des filtres Prewitt / Sobel / Roberts                     -> results/comparaison_filtres.png
-3. Descripteurs de texture GLCM + LBP, comparaison k-moyennes / RF / SVM  -> results/comparaison_modeles.png
-4. Matrice de confusion du meilleur modèle                                -> results/matrice_confusion.png
-5. Sauvegarde du modèle SVM                                               -> results/modele_svm.joblib
+3. Descripteurs de texture GLCM + LBP
+4. K-moyennes (méthode du cours, non supervisée) : précision de référence
+5. SVM (supervisé), matrice de confusion                                  -> results/matrice_confusion.png
+6. Sauvegarde du modèle SVM                                               -> results/modele_svm.joblib
 """
 import os
 import time
@@ -19,7 +20,7 @@ from src.preprocessing import charger_dataset, lisser, DOSSIER_TRAIN, DOSSIER_TE
 from src.contours import gradient, contours_binaires, FILTRES
 from src.morphologie import seuillage_otsu, segmenter_defaut
 from src.texture import descripteurs_texture, NOMS
-from src.classification import MODELES, evaluer, svm
+from src.classification import KMeansClassifieur, evaluer, svm
 
 os.makedirs("results", exist_ok=True)
 
@@ -65,30 +66,10 @@ for c, nom in enumerate(classes):
     moy = X_train[y_train == c, :5].mean(0)
     print(f"  {nom:16s}", "  ".join(f"{n}={v:.3f}" for n, v in zip(NOMS, moy)))
 
-# ---------- 4. Comparaison des modèles (GLCM seule vs GLCM + LBP) ----------
-jeux = {"GLCM": slice(0, 5), "GLCM + LBP": slice(0, None)}
-resultats = {}
-print("\nPrécision sur le jeu de TEST (images jamais vues) :")
-print(f"  {'Modèle':28s}" + "".join(f"{j:>14s}" for j in jeux))
-for nom_m, fabrique in MODELES.items():
-    ligne = []
-    for nom_j, cols in jeux.items():
-        modele = fabrique(k).fit(X_train[:, cols], y_train)
-        acc = (modele.predict(X_test[:, cols]) == y_test).mean()
-        resultats[(nom_m, nom_j)] = acc
-        ligne.append(acc)
-    print(f"  {nom_m:28s}" + "".join(f"{a:>14.1%}" for a in ligne))
-
-fig, ax = plt.subplots(figsize=(8, 4))
-largeur = 0.35
-x = np.arange(len(MODELES))
-for i, nom_j in enumerate(jeux):
-    vals = [resultats[(m, nom_j)] * 100 for m in MODELES]
-    barres = ax.bar(x + (i - 0.5) * largeur, vals, largeur, label=nom_j)
-    ax.bar_label(barres, fmt="%.1f%%", fontsize=8)
-ax.set_xticks(x, list(MODELES)); ax.set_ylabel("Précision test (%)"); ax.set_ylim(0, 105)
-ax.set_title(f"Comparaison des méthodes — NEU-DET, {k} classes"); ax.legend()
-plt.tight_layout(); plt.savefig("results/comparaison_modeles.png", dpi=120); plt.close()
+# ---------- 4. K-moyennes (non supervisé) ----------
+km = KMeansClassifieur(k).fit(X_train, y_train)
+acc_km = (km.predict(X_test) == y_test).mean()
+print(f"\nK-moyennes (méthode du cours, non supervisée) : {acc_km:.2%}")
 
 # ---------- 5. Meilleur modèle : SVM + GLCM + LBP ----------
 modele = svm().fit(X_train, y_train)
@@ -113,7 +94,7 @@ plt.tight_layout(); plt.savefig("results/matrice_confusion.png", dpi=120); plt.c
 
 joblib.dump({"modele": modele, "classes": classes, "precision": acc,
              "p_detection": pd, "p_fausse_alarme": pfa, "confusion": conf,
-             "comparaison": {f"{m}|{j}": float(a) for (m, j), a in resultats.items()},
+             "precision_kmeans": float(acc_km),
              "n_train": len(img_train), "n_test": len(img_test)},
             "results/modele_svm.joblib")
 print("\nModèle sauvegardé dans results/modele_svm.joblib — figures dans results/")

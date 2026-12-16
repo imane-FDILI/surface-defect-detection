@@ -1,7 +1,6 @@
-"""Jour 5 - Classification : k-moyennes (non supervisé, chap. 6) vs SVM / Random Forest (supervisé)."""
+"""Jour 5 - Classification : k-moyennes (non supervisé, chap. 6) vs SVM (supervisé)."""
 import numpy as np
 from sklearn.cluster import KMeans
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -36,17 +35,6 @@ class KMeansClassifieur:
 def svm():
     """SVM à noyau gaussien (RBF) sur descripteurs normalisés."""
     return make_pipeline(StandardScaler(), SVC(kernel="rbf", C=10, gamma="scale", random_state=0))
-
-
-def random_forest():
-    return RandomForestClassifier(n_estimators=300, random_state=0)
-
-
-MODELES = {
-    "K-moyennes (non supervisé)": lambda k: KMeansClassifieur(k),
-    "Random Forest": lambda k: random_forest(),
-    "SVM (RBF)": lambda k: svm(),
-}
 
 
 # ---------- Évaluation ----------
