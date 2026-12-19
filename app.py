@@ -312,21 +312,25 @@ with onglet_inspection:
 
             lis = lisser(img, lissage)
             cont = contours_binaires(lis, filtre, seuil=seuil)
-            seg = segmenter_defaut(lis, cont)
+            seg = segmenter_defaut(cont)
             otsu, t = seuillage_otsu(lis)
             etapes = [
                 (lis, "Lissage", "Gaussien 5×5" if lissage == "gauss" else "Médian 5×5"),
                 (vers_affichage(gradient(lis, filtre)), "Gradient", f"Norme, filtre {filtre}"),
                 (vers_affichage(cont), "Contours", f"Seuil {seuil:.2f}"),
                 (vers_affichage(seg), "Morphologie", "Fermeture puis ouverture"),
-                (vers_affichage(otsu), "Otsu", f"Seuil t = {t:.0f}"),
                 (superposer(img, seg), "Résultat", "Zone défectueuse"),
+                (vers_affichage(otsu), "Otsu (comparaison)", f"Seuil automatique t = {t:.0f}, non retenu"),
             ]
             cols = st.columns(len(etapes), gap="small")
             for i, (col, (im, nom, detail)) in enumerate(zip(cols, etapes), start=1):
                 col.image(im, width="stretch")
                 col.markdown(f'<div class="step"><div class="i">{i:02d}</div><div class="t">{nom}</div>'
                              f'<div class="d">{detail}</div></div>', unsafe_allow_html=True)
+            st.markdown('<div class="c-sub" style="margin-top:12px">La zone défectueuse (05) est obtenue '
+                        'à partir des contours du gradient. Le seuillage d\'Otsu (06), appliqué à l\'intensité, '
+                        'est affiché à titre de comparaison : il sépare les zones claires et sombres, alors que '
+                        'le gradient repère les bords du défaut.</div>', unsafe_allow_html=True)
 
         #with st.expander("Comparaison des filtres Prewitt, Sobel et Roberts"):
            # cols = st.columns(len(FILTRES))

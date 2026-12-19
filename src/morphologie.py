@@ -22,8 +22,9 @@ def fermeture(masque, taille=5):
     return cv2.morphologyEx(masque, cv2.MORPH_CLOSE, se)
 
 
-def segmenter_defaut(img_lissee, contours):
-    """Défaut = contours (gradient) nettoyés par ouverture puis fermeture."""
+def segmenter_defaut(contours):
+    """Défaut = contours (gradient) nettoyés par une fermeture 5x5 (boucher les trous)
+    puis une ouverture 3x3 (supprimer le bruit)."""
     m = fermeture(contours, taille=5)
     m = ouverture(m, taille=3)
     return m
