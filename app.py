@@ -3,6 +3,7 @@
 Lancer depuis la racine du projet :  streamlit run app.py
 (Lance d'abord `python main.py` pour créer results/modele_svm.joblib.)
 """
+import base64
 import glob
 import os
 import altair as alt
@@ -19,10 +20,11 @@ from src.texture import descripteurs_texture, NOMS
 from src.classification import svm
 
 CHEMIN_MODELE = "results/modele_svm.joblib"
+CHEMIN_LOGO = "assets/logo.svg"
 
-# Palette (inspirée des design systems React : zinc + un accent)
-FOND, CARTE, BORD, BORD_FORT = "#09090B", "#111113", "#27272A", "#3F3F46"
-TEXTE, MUET, ACCENT = "#FAFAFA", "#A1A1AA", "#F59E0B"
+# Palette : bleu acier + orange du métal chaud (mêmes valeurs dans .streamlit/config.toml)
+FOND, CARTE, BORD, BORD_FORT = "#0B1016", "#121A23", "#223040", "#3A4C60"
+TEXTE, MUET, ACCENT = "#EEF3F8", "#93A4B5", "#FF7A2F"
 VERT, ROUGE = "#22C55E", "#EF4444"
 
 DEFAUTS = {  # nom, couleur, description
@@ -49,7 +51,7 @@ def desc_defaut(c):
     return DEFAUTS.get(c, (c, MUET, ""))[2]
 
 
-st.set_page_config(page_title="SurfaceInspect", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="SurfaceInspect", page_icon=CHEMIN_LOGO, layout="wide", initial_sidebar_state="collapsed")
 
 # =====================================================================
 # Style global
@@ -72,11 +74,10 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, label, p, div {
 .navbar {{
   position: sticky; top: 0; z-index: 50; margin: 0 -2.5rem 28px -2.5rem; padding: 14px 2.5rem;
   display: flex; align-items: center; justify-content: space-between;
-  background: rgba(9,9,11,.85); backdrop-filter: blur(8px); border-bottom: 1px solid {BORD};
+  background: rgba(11,16,22,.88); backdrop-filter: blur(8px); border-bottom: 1px solid {BORD};
 }}
-.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; color: {TEXTE}; }}
-.logo {{ width: 26px; height: 26px; border-radius: 6px; background: {ACCENT}; color: #111;
-         display: grid; place-items: center; font-size: 12px; font-weight: 700; letter-spacing: -.02em; }}
+.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; color: {TEXTE}; }}
+.logo {{ width: 36px; height: 36px; display: block; }}
 .brand .sep {{ color: {BORD_FORT}; font-weight: 300; }}
 .brand .proj {{ color: {MUET}; font-weight: 500; }}
 .nav-right {{ display: flex; gap: 10px; align-items: center; }}
@@ -95,14 +96,6 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, label, p, div {
 .stat .v {{ color: {TEXTE}; font-size: 26px; font-weight: 600; letter-spacing: -.02em; margin-top: 6px; }}
 .stat .s {{ color: {MUET}; font-size: 12px; margin-top: 2px; }}
 .stat .s b {{ color: {VERT}; font-weight: 500; }}
-
-/* --- Onglets façon navigation --- */
-.stTabs [data-baseweb="tab-list"] {{ gap: 4px; border-bottom: 1px solid {BORD}; }}
-.stTabs [data-baseweb="tab"] {{ height: 40px; padding: 0 14px; font-size: 14px; font-weight: 500; color: {MUET}; background: transparent; }}
-.stTabs [aria-selected="true"] {{ color: {TEXTE}; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background: {TEXTE}; height: 2px; }}
-.stTabs [data-baseweb="tab-border"] {{ display: none; }}
-.stTabs [data-baseweb="tab-panel"] {{ padding-top: 22px; }}
 
 /* --- Cartes (conteneurs avec key="card_...") --- */
 [class*="st-key-card"] {{ background: {CARTE}; border: 1px solid {BORD} !important; border-radius: 12px;
@@ -141,15 +134,6 @@ details summary p {{ font-size: 14px; font-weight: 500; }}
 .step .i {{ font-family: 'JetBrains Mono', monospace; font-size: 11px; color: {ACCENT}; }}
 .step .t {{ font-size: 13px; font-weight: 500; color: {TEXTE}; }}
 .step .d {{ font-size: 12px; color: {MUET}; }}
-
-/* --- Tableaux markdown --- */
-.stMarkdown table {{ width: 100%; border-collapse: collapse; font-size: 13.5px; }}
-.stMarkdown th {{ color: {MUET}; font-weight: 500; text-align: left; border-bottom: 1px solid {BORD}; padding: 8px 10px; }}
-.stMarkdown td {{ border-bottom: 1px solid {BORD}; padding: 9px 10px; color: {TEXTE}; }}
-.stMarkdown tr:last-child td {{ border-bottom: none; }}
-
-.legend {{ display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: {TEXTE}; }}
-.legend .sw {{ width: 10px; height: 10px; border-radius: 3px; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -167,7 +151,7 @@ def vers_affichage(m):
     return (m / (m.max() + 1e-9) * 255).astype(np.uint8)
 
 
-def superposer(img, masque, rgb=(245, 158, 11)):
+def superposer(img, masque, rgb=(255, 122, 47)):
     base = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
     calque = base.copy()
     calque[masque > 0] = rgb
@@ -176,9 +160,9 @@ def superposer(img, masque, rgb=(245, 158, 11)):
 
 def graphe_sobre(chart, hauteur):
     return (chart.properties(height=hauteur)
-            .configure(background="transparent", font="Inter")
+            .configure(background="transparent", font="Inter, Segoe UI, sans-serif")
             .configure_view(stroke=None)
-            .configure_axis(labelColor=MUET, titleColor=MUET, gridColor="#1F1F23", domainColor=BORD,
+            .configure_axis(labelColor=MUET, titleColor=MUET, gridColor="#1B2632", domainColor=BORD,
                             tickColor=BORD, labelFontSize=11, titleFontSize=11, titleFontWeight=500)
             .configure_legend(labelColor=TEXTE, labelFontSize=12, symbolType="square"))
 
@@ -211,9 +195,11 @@ modele, classes = M["modele"], M["classes"]
 # =====================================================================
 # Barre de navigation + en-tête
 # =====================================================================
+with open(CHEMIN_LOGO, "rb") as f:
+    logo_b64 = base64.b64encode(f.read()).decode()
 st.markdown(f"""
 <div class="navbar">
-  <div class="brand"><div class="logo">SI</div>SurfaceInspect<span class="sep">/</span><span class="proj">NEU-DET</span></div>
+  <div class="brand"><img class="logo" alt="" src="data:image/svg+xml;base64,{logo_b64}">SurfaceInspect<span class="sep">/</span><span class="proj">NEU-DET</span></div>
   <div class="nav-right">
     <span class="badge">SVM · GLCM + LBP</span>
     <span class="badge"><span class="dot"></span>Modèle opérationnel</span>
@@ -239,137 +225,97 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-onglet_inspection, onglet_perf = st.tabs(["Inspection", "Performances"])
-
 # =====================================================================
 # Inspection
 # =====================================================================
-with onglet_inspection:
-    col_g, col_d = st.columns([1, 2.15], gap="medium")
+col_g, col_d = st.columns([1, 2.15], gap="medium")
 
-    with col_g:
-        with st.container(key="card_echantillon"):
-            titre_carte("Échantillon", "Image du jeu de test ou fichier personnel.")
-            source = st.segmented_control("Source", ["Jeu de test", "Importer"], default="Jeu de test",
-                                          label_visibility="collapsed", width="stretch")
-            img, vraie_classe = None, None
-            if source == "Importer":
-                fichier = st.file_uploader("Fichier image", type=["jpg", "jpeg", "png", "bmp"])
-                if fichier is not None:
-                    img = cv2.imdecode(np.frombuffer(fichier.read(), np.uint8), cv2.IMREAD_GRAYSCALE)
-            else:
-                vraie_classe = st.selectbox("Classe", classes, format_func=fr)
-                fichiers = sorted(glob.glob(os.path.join(DOSSIER_TEST, vraie_classe, "*.jpg")))
-                if fichiers:
-                    choix = st.selectbox("Fichier", fichiers, format_func=os.path.basename)
-                    img = cv2.imread(choix, cv2.IMREAD_GRAYSCALE)
-            if img is not None:
-                img = cv2.resize(img, (200, 200))
-                st.image(img, width="stretch")
-
-    with col_d:
-        if img is None:
-            with st.container(key="card_vide"):
-                titre_carte("Aucune image", "Sélectionne un échantillon ou importe un fichier pour lancer l'inspection.")
+with col_g:
+    with st.container(key="card_echantillon"):
+        titre_carte("Échantillon", "Image du jeu de test ou fichier personnel.")
+        source = st.segmented_control("Source", ["Jeu de test", "Importer"], default="Jeu de test",
+                                      label_visibility="collapsed", width="stretch")
+        img, vraie_classe = None, None
+        if source == "Importer":
+            fichier = st.file_uploader("Fichier image", type=["jpg", "jpeg", "png", "bmp"])
+            if fichier is not None:
+                img = cv2.imdecode(np.frombuffer(fichier.read(), np.uint8), cv2.IMREAD_GRAYSCALE)
         else:
-            desc = descripteurs_texture(img).reshape(1, -1)
-            classe_pred = classes[int(modele.predict(desc)[0])]
+            vraie_classe = st.selectbox("Classe", classes, format_func=fr)
+            fichiers = sorted(glob.glob(os.path.join(DOSSIER_TEST, vraie_classe, "*.jpg")))
+            if fichiers:
+                choix = st.selectbox("Fichier", fichiers, format_func=os.path.basename)
+                img = cv2.imread(choix, cv2.IMREAD_GRAYSCALE)
+        if img is not None:
+            img = cv2.resize(img, (200, 200))
+            st.image(img, width="stretch")
 
-            with st.container(key="card_diag"):
-                if vraie_classe is None:
-                    tag = ""
-                elif vraie_classe == classe_pred:
-                    tag = '<span class="tagok">Conforme à l\'annotation</span>'
-                else:
-                    tag = f'<span class="tagko">Annotation : {fr(vraie_classe)}</span>'
-                st.markdown(f"""
-                <div class="diag-l">Défaut identifié</div>
-                <div class="diag-n" style="color:{TEXTE}"><span class="sw" style="background:{coul(classe_pred)}"></span>{fr(classe_pred)}</div>
-                <div class="diag-d">{desc_defaut(classe_pred)}</div>
-                {tag}""", unsafe_allow_html=True)
-
-            with st.container(key="card_texture"):
-                titre_carte("Signature de texture", "Descripteurs d'Haralick (GLCM) et histogramme des motifs binaires locaux (LBP).")
-                cases = "".join(f'<div class="cell"><div class="k">{NOMS_GLCM.get(n, n)}</div><div class="v">{v:.3f}</div></div>'
-                                for n, v in zip(NOMS, desc[0, :5]))
-                st.markdown(f'<div class="kv">{cases}</div>', unsafe_allow_html=True)
-                df_lbp = pd.DataFrame({"Motif": [f"P{i}" for i in range(10)], "Fréquence": desc[0, 5:]})
-                lbp = alt.Chart(df_lbp).mark_bar(color=ACCENT, cornerRadiusTopLeft=3, cornerRadiusTopRight=3, size=26).encode(
-                    x=alt.X("Motif:N", sort=None, title="Motif LBP uniforme", axis=alt.Axis(labelAngle=0)),
-                    y=alt.Y("Fréquence:Q", title=None, axis=alt.Axis(format=".2f", tickCount=4)),
-                    tooltip=["Motif", alt.Tooltip("Fréquence:Q", format=".3f")])
-                st.altair_chart(graphe_sobre(lbp, 150), width="stretch")
-
-    if img is not None:
-        with st.container(key="card_pipeline"):
-            t1, t2, t3, t4 = st.columns([2.2, 1, 1.2, 1], vertical_alignment="bottom")
-            with t1:
-                titre_carte("Localisation du défaut", "Chaîne de traitement d'image appliquée à l'échantillon.")
-            filtre = t2.selectbox("Filtre de gradient", list(FILTRES), index=list(FILTRES).index("Sobel"))
-            seuil = t3.slider("Seuil des contours", 0.05, 0.6, 0.2, 0.01)
-            lissage = t4.selectbox("Lissage", ["gauss", "median"],
-                                   format_func=lambda m: "Gaussien" if m == "gauss" else "Médian")
-
-            lis = lisser(img, lissage)
-            cont = contours_binaires(lis, filtre, seuil=seuil)
-            seg = segmenter_defaut(lis, cont)
-            otsu, t = seuillage_otsu(lis)
-            etapes = [
-                (lis, "Lissage", "Gaussien 5×5" if lissage == "gauss" else "Médian 5×5"),
-                (vers_affichage(gradient(lis, filtre)), "Gradient", f"Norme, filtre {filtre}"),
-                (vers_affichage(cont), "Contours", f"Seuil {seuil:.2f}"),
-                (vers_affichage(seg), "Morphologie", "Fermeture puis ouverture"),
-                (vers_affichage(otsu), "Otsu", f"Seuil t = {t:.0f}"),
-                (superposer(img, seg), "Résultat", "Zone défectueuse"),
-            ]
-            cols = st.columns(len(etapes), gap="small")
-            for i, (col, (im, nom, detail)) in enumerate(zip(cols, etapes), start=1):
-                col.image(im, width="stretch")
-                col.markdown(f'<div class="step"><div class="i">{i:02d}</div><div class="t">{nom}</div>'
-                             f'<div class="d">{detail}</div></div>', unsafe_allow_html=True)
-
-        #with st.expander("Comparaison des filtres Prewitt, Sobel et Roberts"):
-           # cols = st.columns(len(FILTRES))
-          #  for col, nom in zip(cols, FILTRES):
-           #     col.image(vers_affichage(contours_binaires(lis, nom, seuil)), caption=nom, width="stretch")
-
-# =====================================================================
-# Performances
-# =====================================================================
-with onglet_perf:
-    if "confusion" not in M:
-        with st.container(key="card_perf_vide"):
-            titre_carte("Résultats indisponibles", "Lance python main.py pour calculer les performances.")
+with col_d:
+    if img is None:
+        with st.container(key="card_vide"):
+            titre_carte("Aucune image", "Sélectionne un échantillon ou importe un fichier pour lancer l'inspection.")
     else:
-        p1, p2 = st.columns([1.2, 1], gap="medium")
-        with p1:
-            with st.container(key="card_confusion"):
-                titre_carte("Matrice de confusion", "Modèle retenu : SVM, descripteurs GLCM + LBP.")
-                conf = M["confusion"]
-                ordre = [fr(c) for c in classes]
-                df_c = pd.DataFrame([{"Annotation": fr(classes[i]), "Prédiction": fr(classes[j]), "n": int(conf[i, j])}
-                                     for i in range(len(classes)) for j in range(len(classes))])
-                base = alt.Chart(df_c).encode(
-                    x=alt.X("Prédiction:N", sort=ordre, title="Prédiction",
-                            axis=alt.Axis(labelAngle=-35, labelOverlap=False, labelLimit=140)),
-                    y=alt.Y("Annotation:N", sort=ordre, title="Annotation"))
-                cases = base.mark_rect(cornerRadius=4, stroke=CARTE, strokeWidth=3).encode(
-                    color=alt.Color("n:Q", scale=alt.Scale(range=["#18181B", ACCENT]), legend=None))
-                nombres = base.mark_text(fontSize=12, font="Inter").encode(
-                    text="n:Q", color=alt.condition(alt.datum.n > 30, alt.value("#111"), alt.value(MUET)))
-                st.altair_chart(graphe_sobre(cases + nombres, 340), width="stretch")
+        desc = descripteurs_texture(img).reshape(1, -1)
+        classe_pred = classes[int(modele.predict(desc)[0])]
 
-        with p2:
-            with st.container(key="card_choix"):
-                titre_carte("Choix du classifieur", "Précision sur des images jamais vues pendant l'entraînement.")
-                km_txt = f"{M['precision_kmeans']:.1%}" if "precision_kmeans" in M else "n/d"
-                st.markdown(
-                    "| Classifieur | Apprentissage | Précision |\n|---|---|---|\n"
-                    f"| K-moyennes (cours, ch. 6) | Non supervisé | {km_txt} |\n"
-                    f"| SVM (retenu) | Supervisé | {M['precision']:.1%} |")
-                st.markdown('<div class="c-sub" style="margin-top:14px">Les classes du dataset sont connues : un classifieur '
-                            "supervisé apprend à partir des images annotées et sépare mieux les défauts que les k-moyennes, "
-                            "qui regroupent les images sans annotation.</div>", unsafe_allow_html=True)
+        with st.container(key="card_diag"):
+            if vraie_classe is None:
+                tag = ""
+            elif vraie_classe == classe_pred:
+                tag = '<span class="tagok">Conforme à l\'annotation</span>'
+            else:
+                tag = f'<span class="tagko">Annotation : {fr(vraie_classe)}</span>'
+            st.markdown(f"""
+            <div class="diag-l">Défaut identifié</div>
+            <div class="diag-n" style="color:{TEXTE}"><span class="sw" style="background:{coul(classe_pred)}"></span>{fr(classe_pred)}</div>
+            <div class="diag-d">{desc_defaut(classe_pred)}</div>
+            {tag}""", unsafe_allow_html=True)
 
-    
+        with st.container(key="card_texture"):
+            titre_carte("Signature de texture", "Descripteurs d'Haralick (GLCM) et histogramme des motifs binaires locaux (LBP).")
+            cases = "".join(f'<div class="cell"><div class="k">{NOMS_GLCM.get(n, n)}</div><div class="v">{v:.3f}</div></div>'
+                            for n, v in zip(NOMS, desc[0, :5]))
+            st.markdown(f'<div class="kv">{cases}</div>', unsafe_allow_html=True)
+            df_lbp = pd.DataFrame({"Motif": [f"P{i}" for i in range(10)], "Fréquence": desc[0, 5:]})
+            lbp = alt.Chart(df_lbp).mark_bar(color=ACCENT, cornerRadiusTopLeft=3, cornerRadiusTopRight=3, size=26).encode(
+                x=alt.X("Motif:N", sort=None, title="Motif LBP uniforme", axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("Fréquence:Q", title=None, axis=alt.Axis(format=".2f", tickCount=4)),
+                tooltip=["Motif", alt.Tooltip("Fréquence:Q", format=".3f")])
+            st.altair_chart(graphe_sobre(lbp, 150), width="stretch")
 
+if img is not None:
+    with st.container(key="card_pipeline"):
+        t1, t2, t3, t4 = st.columns([2.2, 1, 1.2, 1], vertical_alignment="bottom")
+        with t1:
+            titre_carte("Localisation du défaut", "Chaîne de traitement d'image appliquée à l'échantillon.")
+        filtre = t2.selectbox("Filtre de gradient", list(FILTRES), index=list(FILTRES).index("Sobel"))
+        seuil = t3.slider("Seuil des contours", 0.05, 0.6, 0.2, 0.01)
+        lissage = t4.selectbox("Lissage", ["gauss", "median"],
+                               format_func=lambda m: "Gaussien" if m == "gauss" else "Médian")
+
+        lis = lisser(img, lissage)
+        cont = contours_binaires(lis, filtre, seuil=seuil)
+        seg = segmenter_defaut(cont)
+        otsu, t = seuillage_otsu(lis)
+        etapes = [
+            (lis, "Lissage", "Gaussien 5×5" if lissage == "gauss" else "Médian 5×5"),
+            (vers_affichage(gradient(lis, filtre)), "Gradient", f"Norme, filtre {filtre}"),
+            (vers_affichage(cont), "Contours", f"Seuil {seuil:.2f}"),
+            (vers_affichage(seg), "Morphologie", "Fermeture puis ouverture"),
+            (superposer(img, seg), "Résultat", "Zone défectueuse"),
+            (vers_affichage(otsu), "Otsu (comparaison)", f"Seuil automatique t = {t:.0f}, non retenu"),
+        ]
+        cols = st.columns(len(etapes), gap="small")
+        for i, (col, (im, nom, detail)) in enumerate(zip(cols, etapes), start=1):
+            col.image(im, width="stretch")
+            col.markdown(f'<div class="step"><div class="i">{i:02d}</div><div class="t">{nom}</div>'
+                         f'<div class="d">{detail}</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="c-sub" style="margin-top:12px">La zone défectueuse (05) est obtenue '
+                    'à partir des contours du gradient. Le seuillage d\'Otsu (06), appliqué à l\'intensité, '
+                    'est affiché à titre de comparaison : il sépare les zones claires et sombres, alors que '
+                    'le gradient repère les bords du défaut.</div>', unsafe_allow_html=True)
+
+    #with st.expander("Comparaison des filtres Prewitt, Sobel et Roberts"):
+       # cols = st.columns(len(FILTRES))
+      #  for col, nom in zip(cols, FILTRES):
+       #     col.image(vers_affichage(contours_binaires(lis, nom, seuil)), caption=nom, width="stretch")

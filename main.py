@@ -38,11 +38,11 @@ for c in range(k):
     img = img_train[list(y_train).index(c)]
     lis = lisser(img)
     cont = contours_binaires(lis, "Sobel", seuil=0.2)
-    seg = segmenter_defaut(lis, cont)
+    seg = segmenter_defaut(cont)
     otsu, t = seuillage_otsu(lis)
     panneaux = [(img, "Original"), (lis, "Lissée"),
                 (gradient(lis, "Sobel"), "Gradient Sobel"),
-                (cont, "Contours (seuil)"), (seg, "Morphologie"), (otsu, f"Otsu t={t:.0f}")]
+                (cont, "Contours (seuil)"), (seg, "Morphologie"), (otsu, f"Otsu (comparaison) t={t:.0f}")]
     for j, (im, titre) in enumerate(panneaux):
         ax[c, j].imshow(im, cmap="gray"); ax[c, j].set_title(f"{classes[c]}\n{titre}", fontsize=8)
         ax[c, j].axis("off")
