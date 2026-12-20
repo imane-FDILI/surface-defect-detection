@@ -3,6 +3,7 @@
 Lancer depuis la racine du projet :  streamlit run app.py
 (Lance d'abord `python main.py` pour créer results/modele_svm.joblib.)
 """
+import base64
 import glob
 import os
 import altair as alt
@@ -19,10 +20,11 @@ from src.texture import descripteurs_texture, NOMS
 from src.classification import svm
 
 CHEMIN_MODELE = "results/modele_svm.joblib"
+CHEMIN_LOGO = "assets/logo.svg"
 
-# Palette (inspirée des design systems React : zinc + un accent)
-FOND, CARTE, BORD, BORD_FORT = "#09090B", "#111113", "#27272A", "#3F3F46"
-TEXTE, MUET, ACCENT = "#FAFAFA", "#A1A1AA", "#F59E0B"
+# Palette : bleu acier + orange du métal chaud (mêmes valeurs dans .streamlit/config.toml)
+FOND, CARTE, BORD, BORD_FORT = "#0B1016", "#121A23", "#223040", "#3A4C60"
+TEXTE, MUET, ACCENT = "#EEF3F8", "#93A4B5", "#FF7A2F"
 VERT, ROUGE = "#22C55E", "#EF4444"
 
 DEFAUTS = {  # nom, couleur, description
@@ -49,7 +51,7 @@ def desc_defaut(c):
     return DEFAUTS.get(c, (c, MUET, ""))[2]
 
 
-st.set_page_config(page_title="SurfaceInspect", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="SurfaceInspect", page_icon=CHEMIN_LOGO, layout="wide", initial_sidebar_state="collapsed")
 
 # =====================================================================
 # Style global
@@ -72,11 +74,10 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, label, p, div {
 .navbar {{
   position: sticky; top: 0; z-index: 50; margin: 0 -2.5rem 28px -2.5rem; padding: 14px 2.5rem;
   display: flex; align-items: center; justify-content: space-between;
-  background: rgba(9,9,11,.85); backdrop-filter: blur(8px); border-bottom: 1px solid {BORD};
+  background: rgba(11,16,22,.88); backdrop-filter: blur(8px); border-bottom: 1px solid {BORD};
 }}
-.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; color: {TEXTE}; }}
-.logo {{ width: 26px; height: 26px; border-radius: 6px; background: {ACCENT}; color: #111;
-         display: grid; place-items: center; font-size: 12px; font-weight: 700; letter-spacing: -.02em; }}
+.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; color: {TEXTE}; }}
+.logo {{ width: 36px; height: 36px; display: block; }}
 .brand .sep {{ color: {BORD_FORT}; font-weight: 300; }}
 .brand .proj {{ color: {MUET}; font-weight: 500; }}
 .nav-right {{ display: flex; gap: 10px; align-items: center; }}
@@ -100,7 +101,7 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, label, p, div {
 .stTabs [data-baseweb="tab-list"] {{ gap: 4px; border-bottom: 1px solid {BORD}; }}
 .stTabs [data-baseweb="tab"] {{ height: 40px; padding: 0 14px; font-size: 14px; font-weight: 500; color: {MUET}; background: transparent; }}
 .stTabs [aria-selected="true"] {{ color: {TEXTE}; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background: {TEXTE}; height: 2px; }}
+.stTabs [data-baseweb="tab-highlight"] {{ background: {ACCENT}; height: 2px; }}
 .stTabs [data-baseweb="tab-border"] {{ display: none; }}
 .stTabs [data-baseweb="tab-panel"] {{ padding-top: 22px; }}
 
@@ -167,7 +168,7 @@ def vers_affichage(m):
     return (m / (m.max() + 1e-9) * 255).astype(np.uint8)
 
 
-def superposer(img, masque, rgb=(245, 158, 11)):
+def superposer(img, masque, rgb=(255, 122, 47)):
     base = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
     calque = base.copy()
     calque[masque > 0] = rgb
@@ -176,9 +177,9 @@ def superposer(img, masque, rgb=(245, 158, 11)):
 
 def graphe_sobre(chart, hauteur):
     return (chart.properties(height=hauteur)
-            .configure(background="transparent", font="Inter")
+            .configure(background="transparent", font="Inter, Segoe UI, sans-serif")
             .configure_view(stroke=None)
-            .configure_axis(labelColor=MUET, titleColor=MUET, gridColor="#1F1F23", domainColor=BORD,
+            .configure_axis(labelColor=MUET, titleColor=MUET, gridColor="#1B2632", domainColor=BORD,
                             tickColor=BORD, labelFontSize=11, titleFontSize=11, titleFontWeight=500)
             .configure_legend(labelColor=TEXTE, labelFontSize=12, symbolType="square"))
 
@@ -211,9 +212,11 @@ modele, classes = M["modele"], M["classes"]
 # =====================================================================
 # Barre de navigation + en-tête
 # =====================================================================
+with open(CHEMIN_LOGO, "rb") as f:
+    logo_b64 = base64.b64encode(f.read()).decode()
 st.markdown(f"""
 <div class="navbar">
-  <div class="brand"><div class="logo">SI</div>SurfaceInspect<span class="sep">/</span><span class="proj">NEU-DET</span></div>
+  <div class="brand"><img class="logo" alt="" src="data:image/svg+xml;base64,{logo_b64}">SurfaceInspect<span class="sep">/</span><span class="proj">NEU-DET</span></div>
   <div class="nav-right">
     <span class="badge">SVM · GLCM + LBP</span>
     <span class="badge"><span class="dot"></span>Modèle opérationnel</span>
@@ -358,8 +361,8 @@ with onglet_perf:
                             axis=alt.Axis(labelAngle=-35, labelOverlap=False, labelLimit=140)),
                     y=alt.Y("Annotation:N", sort=ordre, title="Annotation"))
                 cases = base.mark_rect(cornerRadius=4, stroke=CARTE, strokeWidth=3).encode(
-                    color=alt.Color("n:Q", scale=alt.Scale(range=["#18181B", ACCENT]), legend=None))
-                nombres = base.mark_text(fontSize=12, font="Inter").encode(
+                    color=alt.Color("n:Q", scale=alt.Scale(range=["#1A2430", ACCENT], interpolate="rgb"), legend=None))
+                nombres = base.mark_text(fontSize=12, font="Inter, Segoe UI, sans-serif").encode(
                     text="n:Q", color=alt.condition(alt.datum.n > 30, alt.value("#111"), alt.value(MUET)))
                 st.altair_chart(graphe_sobre(cases + nombres, 340), width="stretch")
 

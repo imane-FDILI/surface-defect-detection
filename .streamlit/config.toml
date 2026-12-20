@@ -1,10 +1,10 @@
 [theme]
 base = "dark"
-primaryColor = "#F59E0B"
-backgroundColor = "#09090B"
-secondaryBackgroundColor = "#18181B"
-textColor = "#FAFAFA"
-borderColor = "#27272A"
+primaryColor = "#FF7A2F"
+backgroundColor = "#0B1016"
+secondaryBackgroundColor = "#1A2430"
+textColor = "#EEF3F8"
+borderColor = "#223040"
 baseRadius = "8px"
 font = "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
 
